@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civics & Virtue Ethics Interactive Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .option-transition { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-2xl glass rounded-2xl shadow-2xl overflow-hidden border border-white">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="p-8 text-center">
+            <div class="mb-6">
+                <div class="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-university text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Civics & Ethics Master Quiz</h1>
+                <p class="text-gray-600">Test your knowledge on Virtue Ethics, State Theory, and Democracy.</p>
+            </div>
+            
+            <div class="space-y-4 mb-8">
+                <input type="text" id="student-name" placeholder="Full Name" class="w-full p-4 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                <input type="text" id="student-id" placeholder="ID Number" class="w-full p-4 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none transition">
+            </div>
+
+            <button onclick="quizApp.startQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform hover:scale-[1.02]">
+                START QUIZ <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Screen (Hidden Initially) -->
+        <div id="quiz-screen" class="hidden">
+            <!-- Header -->
+            <div class="bg-indigo-600 p-4 text-white flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <span id="progress-text" class="text-sm font-medium bg-indigo-500 px-3 py-1 rounded-full text-white">Question 1/100</span>
+                </div>
+                <button onclick="quizApp.speakQuestion()" class="p-2 hover:bg-indigo-500 rounded-full transition" title="Listen with British Accent">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 h-1.5">
+                <div id="progress-bar" class="bg-yellow-400 h-1.5 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Question Content -->
+            <div class="p-6 md:p-8">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-tight">Loading question...</h2>
+                
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <!-- Feedback Section -->
+                <div id="feedback-panel" class="hidden mt-6 p-4 rounded-xl border transition-all animate-fadeIn">
+                    <div class="flex items-start space-x-3">
+                        <div id="feedback-icon" class="mt-1"></div>
+                        <div>
+                            <p id="feedback-status" class="font-bold mb-1"></p>
+                            <div class="text-sm space-y-2">
+                                <p id="exp-en" class="text-gray-700 italic font-medium"></p>
+                                <p id="exp-am" class="text-indigo-800 font-medium"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-100">
+                    <button id="back-btn" onclick="quizApp.prevQuestion()" class="flex items-center space-x-2 text-gray-500 hover:text-indigo-600 font-medium transition disabled:opacity-30">
+                        <i class="fas fa-arrow-left"></i> <span>Back</span>
+                    </button>
+                    
+                    <div class="flex space-x-2">
+                        <button id="skip-btn" onclick="quizApp.nextQuestion()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition">
+                            Skip
+                        </button>
+                        <button id="next-btn" onclick="quizApp.handleNextAction()" class="px-8 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-bold shadow-md transition disabled:opacity-50">
+                            Next <i class="fas fa-arrow-right ml-1 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-8 text-center">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Quiz Completed!</h2>
+            <p class="text-gray-500 mb-8">Here is your performance summary</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-indigo-50 p-4 rounded-2xl">
+                    <p class="text-sm text-indigo-600 font-bold uppercase tracking-wider">Score</p>
+                    <p id="final-score" class="text-4xl font-black text-indigo-900">0%</p>
+                </div>
+                <div class="bg-green-50 p-4 rounded-2xl">
+                    <p class="text-sm text-green-600 font-bold uppercase tracking-wider">Correct</p>
+                    <p id="correct-count" class="text-4xl font-black text-green-900">0/100</p>
+                </div>
+            </div>
+
+            <div id="summary-details" class="text-left bg-gray-50 p-4 rounded-xl mb-8 text-sm text-gray-600 space-y-1">
+                <p><strong>Candidate:</strong> <span id="res-name"></span></p>
+                <p><strong>ID:</strong> <span id="res-id"></span></p>
+                <p><strong>Date:</strong> <span id="res-date"></span></p>
+            </div>
+
+            <button onclick="quizApp.sendEmail()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg mb-4 flex justify-center items-center">
+                <i class="fas fa-paper-plane mr-2"></i> EMAIL SCORE TO TEACHER
+            </button>
+            <button onclick="location.reload()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-4 rounded-xl transition">
+                RETAKE QUIZ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "What is the primary focus of Virtue Ethics?",
+                options: ["Following strict laws", "Developing good character and habits", "Calculating the consequences of actions", "Obeying religious commands"],
+                correct: 1,
+                expEn: "Virtue ethics focuses on the inherent character of a person rather than specific actions or rules.",
+                expAm: "የምግባር ስነ-ምግባር ትኩረት የሚያደርገው የአንድን ሰው ባህሪ እና መልካም ልምዶችን ማዳበር ላይ ነው።"
+            },
+            {
+                q: "According to Aristotle, virtue is found in:",
+                options: ["The extreme of an emotion", "Complete avoidance of emotion", "The 'Golden Mean' between two extremes", "Strict adherence to social rules"],
+                correct: 2,
+                expEn: "Aristotle argued that virtue lies in the balance between excess and deficiency.",
+                expAm: "እንደ አሪስጣጣሊስ አባባል ምግባር የሚገኘው በሁለት ጽንፎች መካከል ባለው መካከለኛ መንገድ (ወርቃማው መካከለኛ) ላይ ነው።"
+            },
+            {
+                q: "Which of the following is considered a core 'virtue'?",
+                options: ["Wealth", "Courage", "Power", "Fame"],
+                correct: 1,
+                expEn: "Courage is one of the four cardinal virtues in classical philosophy.",
+                expAm: "ድፍረት (Courage) በጥንታዊ ፍልስፍና ውስጥ አንዱ ዋና የምግባር እሴት ተደርጎ ይወሰዳል።"
+            },
+            {
+                q: "The virtue of honesty involves:",
+                options: ["Telling the truth only when it is convenient", "Being truthful in words and actions", "Hiding the truth to protect others' feelings", "Only telling the truth to authority figures"],
+                correct: 1,
+                expEn: "Honesty requires consistency in both speech and conduct regardless of convenience.",
+                expAm: "የታማኝነት ምግባር በንግግርም ሆነ በተግባር እውነተኛ መሆንን ያካትታል።"
+            },
+            {
+                q: "What is 'Compassion'?",
+                options: ["Feeling sorry for yourself", "Sympathetic pity and concern for the sufferings of others", "Ignoring the problems of others", "Giving money to get recognition"],
+                correct: 1,
+                expEn: "Compassion is the ability to empathize with and care for others' hardships.",
+                expAm: "ርህራሄ (Compassion) ለሌሎች ስቃይ አዘኔታ እና አሳቢነት ማሳየት ማለት ነው።"
+            },
+            {
+                q: "Which term describes the ability to control one's impulses and emotions?",
+                options: ["Self-discipline", "Arrogance", "Generosity", "Fairness"],
+                correct: 0,
+                expEn: "Self-discipline or temperance is the virtue of controlling one's desires and reactions.",
+                expAm: "ራስን መግዛት (Self-discipline) ማለት የአንድን ሰው ግፊቶች እና ስሜቶች የመቆጣጠር ችሎታ ነው።"
+            },
+            {
+                q: "Fairness in a community means:",
+                options: ["Giving everyone the exact same things regardless of need", "Treating people without favoritism or discrimination", "Giving more to those who are your friends", "Ensuring the strongest people get the most resources"],
+                correct: 1,
+                expEn: "Fairness implies impartiality and justice in treatment.",
+                expAm: "ፍትሃዊነት ማለት ሰዎችን ያለ አድልዎ ወይም ልዩነት ማስተናገድ ማለት ነው።"
+            },
+            {
+                q: "A person who acts with 'Prudence' is:",
+                options: ["Reckless and fast", "Wise and cautious in practical affairs", "Afraid to take any action", "Always looking for a fight"],
+                correct: 1,
+                expEn: "Prudence is practical wisdom—knowing the right thing to do in a specific situation.",
+                expAm: "ብልህነት (Prudence) ማለት በተግባራዊ ጉዳዮች ላይ ጥበበኛ እና ጥንቁቅ መሆን ማለት ነው።"
+            },
+            {
+                q: "Which of these is a 'vice' of deficiency regarding courage?",
+                options: ["Rashness", "Bravery", "Cowardice", "Confidence"],
+                correct: 2,
+                expEn: "Cowardice is the lack of courage, whereas rashness is the excess of it.",
+                expAm: "ፈሪነት (Cowardice) ለድፍረት እጥረት ሲሆን ድፍረትን እንደ ምግባር አለመያዝን ያሳያል።"
+            },
+            {
+                q: "Virtue ethics emphasizes 'being' a good person rather than just 'doing' certain actions. This is called:",
+                options: ["Deontology", "Character-based ethics", "Utilitarianism", "Legalism"],
+                correct: 1,
+                expEn: "It is called character-based because it focuses on the internal qualities of the agent.",
+                expAm: "ይህ በባህሪ ላይ የተመሰረተ ስነ-ምግባር ይባላል ምክንያቱም ትኩረቱ ግለሰቡ ላይ ነው።"
+            },
+            {
+                q: "What is the definition of a 'State' in political science?",
+                options: ["A group of people with the same hobby", "A political community under one government", "A large city with many buildings", "A temporary gathering of people"],
+                correct: 1,
+                expEn: "A state is defined by population, territory, government, and sovereignty.",
+                expAm: "መንግስት (State) ማለት በአንድ አስተዳደር ስር ያለ የፖለቲካ ማህበረሰብ ማለት ነው።"
+            },
+            {
+                q: "Which of the following is NOT a necessary element of a State?",
+                options: ["Population", "Territory", "Government", "A single national religion"],
+                correct: 3,
+                expEn: "States can be secular or multi-religious; a single religion is not a structural requirement.",
+                expAm: "አንድ መንግስት የግድ አንድ ብሄራዊ ሃይማኖት ሊኖረው አይገባም።"
+            },
+            {
+                q: "Sovereignty refers to:",
+                options: ["The size of a country's army", "The supreme authority of a state over its own affairs", "The wealth of a nation's king", "The beauty of a nation's landscape"],
+                correct: 1,
+                expEn: "Sovereignty is the independence of a state to govern itself without external interference.",
+                expAm: "ሉዓላዊነት (Sovereignty) ማለት አንድ መንግስት በራሱ ጉዳዮች ላይ ያለው ከፍተኛ ስልጣን ማለት ነው።"
+            },
+            {
+                q: "A government where a single person holds unlimited power is called:",
+                options: ["Democracy", "Autocracy", "Republic", "Federation"],
+                correct: 1,
+                expEn: "Autocracy literally means 'self-rule' by one individual.",
+                expAm: "አንድ ሰው ብቻ ገደብ የለሽ ስልጣን የሚይዝበት የመንግስት ስርዓት አውቶክራሲ ይባላል።"
+            },
+            {
+                q: "In a Federal system of government:",
+                options: ["All power is held by the central government", "Power is shared between central and regional governments", "There is no central government", "The military runs the country"],
+                correct: 1,
+                expEn: "Federalism divides powers between a national government and constituent political units.",
+                expAm: "በፌዴራል ስርዓት ስልጣን በማዕከላዊ እና በክልል መንግስታት መካከል ይከፋፈላል።"
+            },
+            {
+                q: "What is the main function of the Legislative branch?",
+                options: ["Enforcing laws", "Interpreting laws", "Making laws", "Arresting criminals"],
+                correct: 2,
+                expEn: "The legislature (Parliament/Congress) is responsible for debating and passing laws.",
+                expAm: "የህግ አውጪው አካል ዋና ተግባር ህጎችን ማውጣት ነው።"
+            },
+            {
+                q: "The Executive branch is responsible for:",
+                options: ["Creating new taxes", "Implementing and enforcing laws", "Deciding if a law is constitutional", "Writing textbooks"],
+                correct: 1,
+                expEn: "The executive implements the laws passed by the legislative branch.",
+                expAm: "የህግ አስፈፃሚው አካል ህጎችን የመተግበር እና የማስፈፀም ሃላፊነት አለበት።"
+            },
+            {
+                q: "Which branch of government includes the court system?",
+                options: ["Legislative", "Executive", "Judicial", "Administrative"],
+                correct: 2,
+                expEn: "The judiciary consists of courts that interpret laws and administer justice.",
+                expAm: "የዳኝነት (Judicial) አካል የፍርድ ቤት ስርዓቶችን ያካትታል።"
+            },
+            {
+                q: "A 'Monarchy' is a form of government where:",
+                options: ["The people vote for a leader every year", "Power is inherited through a family line", "The richest person in the country rules", "A committee of scientists rules"],
+                correct: 1,
+                expEn: "Monarchies are characterized by hereditary rule through a dynasty.",
+                expAm: "ሞናርኪ ማለት ስልጣን በቤተሰብ መስመር የሚተላለፍበት የመንግስት አይነት ነው።"
+            },
+            {
+                q: "What is a 'Constitution'?",
+                options: ["A list of all citizens in a country", "The supreme law that defines the structure of government", "A history book about ancient kings", "A collection of religious hymns"],
+                correct: 1,
+                expEn: "A constitution is the foundational document of a state that defines government powers.",
+                expAm: "ህገ-መንግስት ማለት የመንግስትን መዋቅር የሚወስን የበላይ ህግ ነው።"
+            },
+            {
+                q: "The word 'Democracy' originates from which ancient language?",
+                options: ["Latin", "Greek", "Ge'ez", "Arabic"],
+                correct: 1,
+                expEn: "Democracy comes from the Greek words 'demos' (people) and 'kratos' (rule).",
+                expAm: "ዲሞክራሲ የሚለው ቃል የመጣው ከጥንታዊ ግሪክ ቋንቋ ነው።"
+            },
+            {
+                q: "What does 'Demos' mean in the context of democracy?",
+                options: ["Power", "The People", "Law", "King"],
+                correct: 1,
+                expEn: "In Greek, Demos refers to the citizenry or common people.",
+                expAm: "በዲሞክራሲ አውድ ውስጥ ዴሞስ ማለት ህዝብ ማለት ነው።"
+            },
+            {
+                q: "In a 'Direct Democracy':",
+                options: ["People elect representatives to make laws", "Citizens vote directly on laws and policies", "Only the military can vote", "The President makes all decisions"],
+                correct: 1,
+                expEn: "Direct democracy was practiced in Athens where every citizen participated in decision-making.",
+                expAm: "በቀጥታ ዲሞክራሲ ውስጥ ዜጎች በህጎች እና ፖሊሲዎች ላይ በቀጥታ ድምጽ ይሰጣሉ።"
+            },
+            {
+                q: "Most modern countries practice 'Representative Democracy,' which is also known as:",
+                options: ["Direct Democracy", "Indirect Democracy", "Absolute Monarchy", "Oligarchy"],
+                correct: 1,
+                expEn: "It is indirect because citizens choose agents to act on their behalf.",
+                expAm: "አብዛኛዎቹ ዘመናዊ ሀገራት ተወካይ ወይም ቀጥተኛ ያልሆነ ዲሞክራሲን ይከተላሉ።"
+            },
+            {
+                q: "Which of the following is a fundamental principle of democracy?",
+                options: ["Minority rule", "Popular sovereignty", "Secrecy of government actions", "Appointment of leaders for life"],
+                correct: 1,
+                expEn: "Popular sovereignty means that the ultimate power lies with the people.",
+                expAm: "የህዝብ ሉዓላዊነት (Popular sovereignty) የዲሞክራሲ መሰረታዊ መርህ ነው።"
+            },
+            {
+                q: "Rule of Law in a democracy means:",
+                options: ["The President is above the law", "Everyone, including leaders, must obey the law", "Only the poor must follow the law", "Laws change every day based on the leader's mood"],
+                correct: 1,
+                expEn: "Rule of Law ensures that no individual is above the legal framework.",
+                expAm: "የህግ የበላይነት ማለት መሪዎችን ጨምሮ ሁሉም ሰው ለህግ መገዛት አለበት ማለት ነው።"
+            },
+            {
+                q: "What is the purpose of 'Periodic Elections' in a democracy?",
+                options: ["To confuse the citizens", "To allow people to choose or change their leaders", "To ensure the same person stays in power forever", "To spend government money"],
+                correct: 1,
+                expEn: "Elections ensure accountability and allow for the peaceful transfer of power.",
+                expAm: "የወቅታዊ ምርጫ አላማ ህዝቡ መሪዎቹን እንዲመርጥ ወይም እንዲቀይር እድል መስጠት ነው።"
+            },
+            {
+                q: "Majority Rule must be balanced with:",
+                options: ["Minority Rights", "Military force", "Absolute power", "Wealthy influence"],
+                correct: 0,
+                expEn: "Democracy protects the minority from the 'tyranny of the majority'.",
+                expAm: "የአብላጫ ድምጽ አገዛዝ ከጥቂቶች መብት (Minority Rights) ጋር መመጣጠን አለበት።"
+            },
+            {
+                q: "Multi-party systems are important because they:",
+                options: ["Create more jobs for politicians", "Offer citizens different choices and viewpoints", "Make elections more expensive", "Slow down the government"],
+                correct: 1,
+                expEn: "Competing parties offer diverse political platforms and visions.",
+                expAm: "ባለብዙ ፓርቲ ስርዓት ለዜጎች የተለያዩ አማራጮችን እና አመለካከቶችን ያቀርባል።"
+            },
+            {
+                q: "Civic participation includes:",
+                options: ["Only paying taxes", "Voting, volunteering, and staying informed", "Ignoring community problems", "Moving to another country"],
+                correct: 1,
+                expEn: "Active engagement in political and community life is the lifeblood of democracy.",
+                expAm: "የዜጎች ተሳትፎ ድምጽ መስጠትን፣ በፈቃደኝነት መስራትን እና መረጃ ማግኘትን ያካትታል።"
+            },
+            {
+                q: "What is the primary meaning of the 'Rule of Law'?",
+                options: ["Rule by the strongest person", "Supremacy of the law over all individuals", "Rule by religious leaders", "Decisions made by the majority without laws"],
+                correct: 1,
+                expEn: "It means that the law is the highest authority in a state.",
+                expAm: "የህግ የበላይነት ዋና ትርጉም ህግ ከማንኛውም ግለሰብ በላይ መሆኑ ነው።"
+            },
+            {
+                q: "Under the Rule of Law, laws must be:",
+                options: ["Kept secret from the public", "Applied equally to everyone", "Different for the rich and the poor", "Changed by the police at any time"],
+                correct: 1,
+                expEn: "Equality before the law is a non-negotiable component of the Rule of Law.",
+                expAm: "በህግ የበላይነት ስር ህጎች ለሁሉም እኩል ተፈጻሚ መሆን አለባቸው።"
+            },
+            {
+                q: "Which of the following ensures the Rule of Law is maintained?",
+                options: ["An independent judiciary", "A controlled media", "A strong secret police", "A single-party system"],
+                correct: 0,
+                expEn: "The judiciary must be free from political pressure to apply laws fairly.",
+                expAm: "ገለልተኛ የዳኝነት አካል የህግ የበላይነት እንዲከበር ያደርጋል።"
+            },
+            {
+                q: "Equality before the law means:",
+                options: ["Everyone has the same amount of money", "Every citizen is subject to the same laws without discrimination", "Everyone must have the same job", "Only citizens of a certain age follow laws"],
+                correct: 1,
+                expEn: "It guarantees that legal protections and penalties apply to all identically.",
+                expAm: "በህግ ፊት እኩልነት ማለት ማንኛውም ዜጋ ያለ አድልዎ በተመሳሳይ ህግ ስር መሆኑ ነው።"
+            },
+            {
+                q: "What is 'Due Process'?",
+                options: ["The process of collecting taxes", "Fair treatment through the normal judicial system", "The way a President is elected", "The method of writing a constitution"],
+                correct: 1,
+                expEn: "Due process protects individuals from arbitrary denial of life, liberty, or property.",
+                expAm: "ተገቢው የህግ ሂደት (Due Process) በፍርድ ቤት ስርዓት ፍትሃዊ አያያዝን ማግኘት ነው።"
+            },
+            {
+                q: "Accountability in government means:",
+                options: ["Government officials are not responsible for their actions", "Officials must explain their decisions and face consequences", "The government can hide its spending", "Only the citizens are responsible for mistakes"],
+                correct: 1,
+                expEn: "Accountability holds leaders responsible to the public for their performance.",
+                expAm: "ተጠያቂነት ማለት የመንግስት ባለስልጣናት ለሚያደርጉት ውሳኔ ማብራሪያ መስጠት እና ውጤቱን መቀበል አለባቸው ማለት ነው።"
+            },
+            {
+                q: "Transparency in government refers to:",
+                options: ["Making government buildings out of glass", "Being open and honest about government activities and budget", "Keeping government meetings private", "Allowing only the leader to see the laws"],
+                correct: 1,
+                expEn: "Transparency allows citizens to see how their money is spent and how laws are made.",
+                expAm: "ግልጽነት (Transparency) በመንግስት እንቅስቃሴዎች እና በጀት ላይ ግልጽ መሆን ነው።"
+            },
+            {
+                q: "Which document is the 'Supreme Law of the Land' in Ethiopia?",
+                options: ["The Civil Code", "The Penal Code", "The FDRE Constitution", "The Labor Law"],
+                correct: 2,
+                expEn: "The Federal Democratic Republic of Ethiopia (FDRE) Constitution is the ultimate authority.",
+                expAm: "በኢትዮጵያ የሀገሪቱ የበላይ ህግ የኢፌዴሪ ህገ-መንግስት ነው።"
+            },
+            {
+                q: "The separation of powers is designed to:",
+                options: ["Make the government inefficient", "Prevent any one branch from becoming too powerful", "Give all power to the courts", "Create more government departments"],
+                correct: 1,
+                expEn: "Checks and balances prevent tyranny by splitting authority.",
+                expAm: "የስልጣን ክፍፍል አላማ ማንኛውም አካል ብቻውን ጉልበተኛ እንዳይሆን ለመከላከል ነው።"
+            },
+            {
+                q: "What happens if a law contradicts the Constitution?",
+                options: ["The Constitution is changed", "The law is considered invalid or unconstitutional", "Both are followed at the same time", "The President decides which one to use"],
+                correct: 1,
+                expEn: "Any law inconsistent with the constitution is void to the extent of the inconsistency.",
+                expAm: "አንድ ህግ ከህገ-መንግስቱ ጋር የሚቃረን ከሆነ ዋጋ የለውም ወይም ህገ-መንግስታዊ አይደለም ይባላል።"
+            },
+            {
+                q: "Which virtue involves giving others what they are due?",
+                options: ["Courage", "Justice/Fairness", "Honesty", "Prudence"],
+                correct: 1,
+                expEn: "Justice is the virtue that regulates our relations with others based on rights.",
+                expAm: "ፍትህ (Justice) ማለት ለሌሎች የሚገባቸውን መስጠት ማለት ነው።"
+            },
+            {
+                q: "A person who stands up for what is right despite fear is showing:",
+                options: ["Recklessness", "Courage", "Arrogance", "Pride"],
+                correct: 1,
+                expEn: "Courage is not the absence of fear, but the mastery of it for a good cause.",
+                expAm: "ፍርሃት እያለ ለትክክለኛው ነገር መቆም ድፍረትን ያሳያል።"
+            },
+            {
+                q: "Virtue ethics was heavily developed by which ancient philosopher?",
+                options: ["Plato", "Aristotle", "Socrates", "All of the above"],
+                correct: 3,
+                expEn: "While Aristotle is most famous for it, Socrates and Plato also contributed significantly.",
+                expAm: "የምግባር ስነ-ምግባር በእነዚህ ሶስቱም ጥንታዊ ፈላስፎች የዳበረ ነው።"
+            },
+            {
+                q: "Which of the following is a 'civic virtue'?",
+                options: ["Selfishness", "Patriotism", "Greed", "Laziness"],
+                correct: 1,
+                expEn: "Patriotism involves love for and dedication to one's community/state.",
+                expAm: "ሀገር ወዳድነት (Patriotism) አንዱ የዜግነት ምግባር ነው።"
+            },
+            {
+                q: "Practicing 'tolerance' means:",
+                options: ["Forcing everyone to agree with you", "Respecting the rights and opinions of others", "Ignoring the law", "Avoiding all social interaction"],
+                correct: 1,
+                expEn: "Tolerance allows for peaceful coexistence in a diverse society.",
+                expAm: "መቻቻል ማለት የሌሎችን መብት እና አስተያየት ማክበር ማለት ነው።"
+            },
+            {
+                q: "Integrity is best defined as:",
+                options: ["Being wealthy", "Following moral principles consistently", "Having many friends", "Being good at sports"],
+                correct: 1,
+                expEn: "Integrity means being honest and having strong moral principles that you never break.",
+                expAm: "ታማኝነት (Integrity) ማለት የሞራል መርሆችን በተከታታይ መከተል ማለት ነው።"
+            },
+            {
+                q: "Why is 'Generosity' important in a society?",
+                options: ["It helps those in need and builds community bonds", "It makes the person giving feel superior", "It replaces the need for taxes", "It is required by law in all countries"],
+                correct: 0,
+                expEn: "Generosity fosters social cohesion and assists the vulnerable.",
+                expAm: "ልግስና ችግረኞችን ለመርዳት እና የማህበረሰብ ትስስርን ለመገንባት ይረዳል።"
+            },
+            {
+                q: "A 'vice' is:",
+                options: ["A good habit", "A bad habit or character flaw", "A tool used in a workshop", "A type of government"],
+                correct: 1,
+                expEn: "In ethics, a vice is the opposite of a virtue; a moral failing.",
+                expAm: "ቫይስ (Vice) ማለት መጥፎ ልማድ ወይም የባህሪ ጉድለት ነው።"
+            },
+            {
+                q: "Moral education aims to:",
+                options: ["Only teach students how to pass exams", "Help students develop good character and values", "Teach students how to become rich", "Ensure everyone has the same religion"],
+                correct: 1,
+                expEn: "It aims to produce ethically sound citizens, not just technically skilled ones.",
+                expAm: "የስነ-ምግባር ትምህርት አላማ ተማሪዎች መልካም ባህሪ እና እሴቶችን እንዲያዳብሩ መርዳት ነው።"
+            },
+            {
+                q: "Which virtue helps a person stay calm and focused under pressure?",
+                options: ["Self-discipline", "Generosity", "Compassion", "Fairness"],
+                correct: 0,
+                expEn: "Self-discipline allows an individual to maintain focus over their emotions.",
+                expAm: "ራስን መግዛት አንድ ሰው በጭንቀት ውስጥ ሆኖ እንዲረጋጋ ይረዳል።"
+            },
+            {
+                q: "A 'Unitary State' is one where:",
+                options: ["Power is highly decentralized", "Power is concentrated in a single central government", "There is no central government", "The state is divided into independent countries"],
+                correct: 1,
+                expEn: "In unitary systems, local governments only have powers delegated by the central office.",
+                expAm: "አሀዳዊ መንግስት ስልጣን በአንድ ማዕከላዊ መንግስት እጅ የሚከማችበት ነው።"
+            },
+            {
+                q: "What is the role of the 'Head of State' in a Parliamentary system like Ethiopia's?",
+                options: ["To run the daily operations of the government", "To act as a symbolic representative of the country", "To lead the military into battle", "To write all the laws"],
+                correct: 1,
+                expEn: "The President (Head of State) serves a ceremonial role, while the PM has executive power.",
+                expAm: "በፓርላማ ስርዓት የሀገር መሪ (Head of State) የሀገሪቱ ተምሳሌታዊ ተወካይ ነው።"
+            },
+            {
+                q: "The 'Head of Government' in Ethiopia is the:",
+                options: ["President", "Prime Minister", "Chief Justice", "Speaker of the House"],
+                correct: 1,
+                expEn: "The Prime Minister is the effective executive leader in Ethiopia.",
+                expAm: "በኢትዮጵያ የህግ አስፈፃሚው መሪ ጠቅላይ ሚኒስትሩ ናቸው።"
+            },
+            {
+                q: "Citizenship is defined as:",
+                options: ["Living in a city", "The legal status of being a member of a state", "Owning property in a country", "Visiting a country as a tourist"],
+                correct: 1,
+                expEn: "Citizenship grants specific rights and imposes specific duties within a state.",
+                expAm: "ዜግነት ማለት የአንድ መንግስት አባል የመሆን ህጋዊ ደረጃ ነው።"
+            },
+            {
+                q: "How can one acquire citizenship by 'Birth' (Jus Sanguinis)?",
+                options: ["By being born on the soil of the country", "By having parents who are citizens of that country", "By living in the country for 20 years", "By investing money in the country"],
+                correct: 1,
+                expEn: "Jus Sanguinis is the 'right of blood', meaning citizenship by parentage.",
+                expAm: "የደም መብት (Jus Sanguinis) ማለት በወላጆች ዜግነት አማካኝነት ዜግነትን ማግኘት ነው።"
+            },
+            {
+                q: "Naturalization is:",
+                options: ["The process of becoming a citizen of a country after birth", "A way to protect the environment", "The study of nature", "A type of government system"],
+                correct: 0,
+                expEn: "Naturalization allows foreigners to become legal citizens if they meet certain criteria.",
+                expAm: "ናቹራላይዜሽን ማለት ከልደት በኋላ የአንድ ሀገር ዜጋ የመሆን ሂደት ነው።"
+            },
+            {
+                q: "A 'Secular State' is one where:",
+                options: ["The government is run by religious leaders", "There is a separation between religion and the state", "Religion is banned", "Everyone must follow one specific religion"],
+                correct: 1,
+                expEn: "Secularism ensures the state is neutral in religious affairs.",
+                expAm: "ሴኩላር መንግስት ማለት በሃይማኖት እና በመንግስት መካከል መለያየት ያለበት ነው።"
+            },
+            {
+                q: "What is the 'Electorate'?",
+                options: ["The group of people who are elected", "The body of people entitled to vote in an election", "The machines used for voting", "The building where laws are made"],
+                correct: 1,
+                expEn: "The electorate is the total number of qualified voters.",
+                expAm: "ኤሌክቶሬት ማለት በምርጫ ድምጽ የመስጠት መብት ያለው ህዝብ ነው።"
+            },
+            {
+                q: "Public Policy refers to:",
+                options: ["The private rules of a family", "Decisions and actions taken by the government to address public issues", "The history of a nation", "The way a business is run"],
+                correct: 1,
+                expEn: "Public policy is what government chooses to do or not do about societal problems.",
+                expAm: "የህዝብ ፖሊሲ (Public Policy) ማለት መንግስት ለህዝብ ችግሮች መፍትሄ ለመስጠት የሚወስዳቸው እርምጃዎች ናቸው።"
+            },
+            {
+                q: "Taxes are used by the government to:",
+                options: ["Make the leaders rich", "Provide public services like schools and roads", "Punish the citizens", "Buy gifts for other countries"],
+                correct: 1,
+                expEn: "Taxes are the primary source of revenue for funding public infrastructure and services.",
+                expAm: "ግብር ለመንግስት የህዝብ አገልግሎቶችን (ትምህርት ቤት፣ መንገድ) ለማቅረብ ያገለግላል።"
+            },
+            {
+                q: "Which of the following is a barrier to democracy?",
+                options: ["Free press", "Illiteracy and poverty", "High civic participation", "Transparent government"],
+                correct: 1,
+                expEn: "Lack of education and extreme poverty often prevent citizens from exercising their democratic rights.",
+                expAm: "መሀይምነት እና ድህነት ለዲሞክራሲ እንቅፋት ከሚሆኑ ነገሮች መካከል ናቸው።"
+            },
+            {
+                q: "Universal Suffrage means:",
+                options: ["Only the wealthy can vote", "Everyone suffers equally", "All adult citizens have the right to vote", "Only people with a degree can vote"],
+                correct: 2,
+                expEn: "Universal suffrage guarantees voting rights without discrimination based on property or race.",
+                expAm: "ሁለንተናዊ የምርጫ መብት ማለት ሁሉም ጎልማሳ ዜጎች የመምረጥ መብት አላቸው ማለት ነው።"
+            },
+            {
+                q: "The 'Press' is often called the:",
+                options: ["First Estate", "Second Estate", "Third Estate", "Fourth Estate (or Branch)"],
+                correct: 3,
+                expEn: "The media is called the Fourth Estate because it monitors the three branches of government.",
+                expAm: "ሚዲያ ወይም ፕሬስ አራተኛው የመንግስት አካል ተብሎ ይጠራል።"
+            },
+            {
+                q: "A 'Referendum' is:",
+                options: ["A type of tax", "A direct vote by the electorate on a specific proposal", "A meeting of the parliament", "An international treaty"],
+                correct: 1,
+                expEn: "A referendum allows citizens to vote directly on a specific issue or constitutional change.",
+                expAm: "ሪፈረንደም ማለት ህዝቡ በአንድ የተወሰነ ጉዳይ ላይ በቀጥታ ድምጽ የሚሰጥበት ነው።"
+            },
+            {
+                q: "Democracy promotes 'human dignity' by:",
+                options: ["Giving everyone a high salary", "Recognizing the equal worth and rights of every person", "Allowing the majority to do whatever they want", "Providing free entertainment"],
+                correct: 1,
+                expEn: "Democracy treats every individual as having inherent value and agency.",
+                expAm: "ዲሞክራሲ የእያንዳንዱን ሰው እኩል ዋጋ እና መብት እውቅና በመስጠት ሰብአዊ ክብርን ያጎላል።"
+            },
+            {
+                q: "Civil Society includes:",
+                options: ["Only government agencies", "Non-governmental organizations, community groups, and unions", "The military and police", "Only the judicial branch"],
+                correct: 1,
+                expEn: "Civil society consists of voluntary organizations independent of the state.",
+                expAm: "ሲቪል ማህበረሰብ መንግስታዊ ያልሆኑ ድርጅቶችን እና የህብረተሰብ ቡድኖችን ያካትታል።"
+            },
+            {
+                q: "What is the role of an 'Opposition Party' in a democracy?",
+                options: ["To stop the government from functioning", "To provide alternative policies and hold the government accountable", "To start a revolution", "To support every decision the government makes"],
+                correct: 1,
+                expEn: "Opposition parties keep the ruling party in check by offering alternatives.",
+                expAm: "የተቃዋሚ ፓርቲ ሚና አማራጭ ፖሊሲዎችን ማቅረብ እና መንግስትን መቆጣጠር ነው።"
+            },
+            {
+                q: "Political pluralism means:",
+                options: ["Only one party is allowed", "Multiple political parties and diverse opinions are allowed", "The government controls all media", "No parties are allowed"],
+                correct: 1,
+                expEn: "Pluralism encourages the peaceful existence of different political interests.",
+                expAm: "ፖለቲካዊ ብዙሃነት (Pluralism) ማለት የተለያዩ ፓርቲዎች እና አስተያየቶች እንዲኖሩ መፍቀድ ነው።"
+            },
+            {
+                q: "Democratic values include:",
+                options: ["Inequality", "Liberty, Equality, and Justice", "Dictatorship", "Absolute power"],
+                correct: 1,
+                expEn: "Liberty, Equality, and Justice are the core pillars of a democratic society.",
+                expAm: "የዲሞክራሲ እሴቶች ነፃነት፣ እኩልነት እና ፍትህ ናቸው።"
+            },
+            {
+                q: "Which of these is a civic responsibility?",
+                options: ["Breaking laws you don't like", "Respecting the rights of others", "Avoiding jury duty", "Not paying taxes"],
+                correct: 1,
+                expEn: "Respecting the rights of fellow citizens is a fundamental duty in a democracy.",
+                expAm: "የሌሎችን መብት ማክበር አንዱ የዜግነት ሃላፊነት ነው።"
+            },
+            {
+                q: "When laws are 'arbitrary,' it means they:",
+                options: ["Are based on reason and justice", "Are based on random choice or personal whim, rather than reason", "Are written in a constitution", "Apply to everyone equally"],
+                correct: 1,
+                expEn: "Arbitrary laws are inconsistent and depend on the whim of a leader, violating the Rule of Law.",
+                expAm: "ህጎች 'አርቢትራሪ' ናቸው ሲባል በምክንያት ላይ ሳይሆን በግል ፍላጎት ላይ የተመሰረቱ ናቸው ማለት ነው።"
+            },
+            {
+                q: "The 'Independence of the Judiciary' means judges should:",
+                options: ["Be controlled by the President", "Be free to make decisions based on law, not political pressure", "Only rule in favor of the government", "Be elected every month"],
+                correct: 1,
+                expEn: "Judicial independence is crucial for checking the power of the executive and legislative branches.",
+                expAm: "የዳኝነት ነፃነት ማለት ዳኞች ከፖለቲካ ተፅእኖ ነፃ ሆነው በህግ ላይ ተመስርተው መወሰን አለባቸው ማለት ነው።"
+            },
+            {
+                q: "Legal 'Presumption of Innocence' means:",
+                options: ["A person is guilty until proven innocent", "A person is innocent until proven guilty in a court of law", "Everyone who is arrested is guilty", "The police decide who is innocent"],
+                correct: 1,
+                expEn: "It is a legal right that shifts the burden of proof to the prosecution.",
+                expAm: "ከህግ አንፃር 'ያለጥፋተኝነት ግምት' ማለት አንድ ሰው ጥፋተኝነቱ በፍርድ ቤት እስካልተረጋገጠ ድረስ ንጹህ ነው ማለት ነው።"
+            },
+            {
+                q: "Administrative Law governs:",
+                options: ["Crimes like theft and murder", "The activities of government agencies", "International treaties", "Marriage and divorce"],
+                correct: 1,
+                expEn: "Administrative law ensures that executive agencies follow legal procedures.",
+                expAm: "አስተዳደራዊ ህግ (Administrative Law) የመንግስት መስሪያ ቤቶችን እንቅስቃሴ ይቆጣጠራል።"
+            },
+            {
+                q: "A 'Limited Government' is one where:",
+                options: ["The government has no power at all", "Powers are restricted by a constitution and laws", "The government is too small to work", "Only a few people can work in government"],
+                correct: 1,
+                expEn: "Limited government prevents state overreach into individual lives.",
+                expAm: "የተገደበ መንግስት (Limited Government) ስልጣኑ በህገ-መንግስት የተገደበ መንግስት ነው።"
+            },
+            {
+                q: "The 'Omnipotence' of the law implies:",
+                options: ["The law is weak", "The law has ultimate power over all actions within the state", "Only some people follow the law", "The law is only for criminals"],
+                correct: 1,
+                expEn: "It means the law is supreme and absolute within the territory.",
+                expAm: "የህግ 'ሁሉን ቻይነት' ማለት ህግ በሀገሪቱ ውስጥ ባሉ ሁሉም ተግባራት ላይ የበላይ ስልጣን አለው ማለት ነው።"
+            },
+            {
+                q: "Equality of opportunity means:",
+                options: ["Everyone ends up with the same amount of money", "Everyone has a fair chance to succeed regardless of their background", "The government gives jobs to everyone", "No one is allowed to work hard"],
+                correct: 1,
+                expEn: "It ensures a level playing field for all citizens to pursue their goals.",
+                expAm: "የእድል እኩልነት ማለት ሁሉም ሰው ማንነቱ ሳይታይ እኩል የመሳካት እድል ይኖረዋል ማለት ነው።"
+            },
+            {
+                q: "Which of the following is a 'Procedural' aspect of the Rule of Law?",
+                options: ["The right to a fair trial", "The right to own a car", "The right to go on vacation", "The right to be famous"],
+                correct: 0,
+                expEn: "Procedural justice focuses on the fairness of the legal process itself.",
+                expAm: "ፍትሃዊ የፍርድ ሂደት የማግኘት መብት አንዱ የህግ የበላይነት አካል ነው።"
+            },
+            {
+                q: "Corruption is a threat to the Rule of Law because it:",
+                options: ["Makes the government faster", "Undermines fairness and allows people to bypass the law", "Increases the country's wealth", "Helps everyone equally"],
+                correct: 1,
+                expEn: "Corruption allows some to ignore the law, destroying legal equality.",
+                expAm: "ሙስና የህግ የበላይነትን አደጋ ላይ የሚጥለው ሰዎች ህግን እንዲጥሱ ስለሚፈቅድ ነው።"
+            },
+            {
+                q: "A 'Constitutional Monarchy' is a system where:",
+                options: ["The King has absolute power", "The King's power is limited by a constitution", "There is no King, only a Constitution", "The King writes the Constitution every day"],
+                correct: 1,
+                expEn: "Examples include the UK and Japan where monarchs are ceremonial.",
+                expAm: "ህገ-መንግስታዊ ሞናርኪ ማለት የንጉሱ ስልጣን በህገ-መንግስት የተገደበበት ስርዓት ነው።"
+            },
+            {
+                q: "Empathy is closely related to which virtue?",
+                options: ["Courage", "Compassion", "Honesty", "Self-discipline"],
+                correct: 1,
+                expEn: "Empathy—feeling what others feel—is the engine of compassion.",
+                expAm: "የሌሎችን ስሜት መጋራት (Empathy) ከርህራሄ ጋር በቅርብ የተቆራኘ ነው።"
+            },
+            {
+                q: "Which virtue is necessary to admit when you are wrong?",
+                options: ["Humility/Honesty", "Pride", "Courage", "Both A and C"],
+                correct: 3,
+                expEn: "It takes both honesty to see the error and courage to admit it publicly.",
+                expAm: "ስህተትን ለማመን ትህትና/ታማኝነት እና ድፍረት ያስፈልጋል።"
+            },
+            {
+                q: "Civic competence refers to:",
+                options: ["Being good at sports", "Having the knowledge and skills to participate in political life", "Being a professional soldier", "Owning a business"],
+                correct: 1,
+                expEn: "A competent citizen understands how their government works and how to influence it.",
+                expAm: "ሲቪክ ብቃት (Civic competence) ማለት በፖለቲካ ህይወት ውስጥ ለመሳተፍ የሚያስችል እውቀት እና ክህሎት መኖር ነው።"
+            },
+            {
+                q: "The virtue of 'Temperance' is also known as:",
+                options: ["Anger", "Moderation/Self-control", "Speed", "Wealth"],
+                correct: 1,
+                expEn: "Temperance involves balance and avoiding extremes in desires.",
+                expAm: "ቴምፕራንስ (Temperance) ራስን መግዛት ወይም በመጠኑ መጠቀም ማለት ነው።"
+            },
+            {
+                q: "Altruism is another word for:",
+                options: ["Selfishness", "Selfless concern for the well-being of others", "Studying stars", "Making laws"],
+                correct: 1,
+                expEn: "Altruism is the practice of disinterested and selfless concern for others.",
+                expAm: "አልትሩይዝም (Altruism) ማለት ለሌሎች ደህንነት ከራስ ወዳድነት ነፃ የሆነ አሳቢነት ማሳየት ነው።"
+            },
+            {
+                q: "Which branch of government has the power of 'Veto' in many systems?",
+                options: ["Legislative", "Executive", "Judicial", "None of the above"],
+                correct: 1,
+                expEn: "The executive often uses the veto to reject laws passed by the legislature.",
+                expAm: "በአብዛኛው የመንግስት ስርዓቶች ህግ አስፈፃሚው አካል 'ቪቶ' (ውድቅ የማድረግ) ስልጣን አለው።"
+            },
+            {
+                q: "In Ethiopia, the House of Peoples' Representatives (HoPR) is part of which branch?",
+                options: ["Executive", "Judicial", "Legislative", "Military"],
+                correct: 2,
+                expEn: "The HoPR is the federal legislative body in Ethiopia.",
+                expAm: "በኢትዮጵያ የህዝብ ተወካዮች ምክር ቤት የህግ አውጪው አካል ነው።"
+            },
+            {
+                q: "Federalism helps to:",
+                options: ["Centralize all power in the capital city", "Accommodate diversity within a single country", "Abolish regional governments", "Make the country smaller"],
+                correct: 1,
+                expEn: "Federalism allows diverse regions to share one state while keeping some autonomy.",
+                expAm: "ፌዴራሊዝም በአንድ ሀገር ውስጥ ያሉ ልዩነቶችን ለማስተናገድ ይረዳል።"
+            },
+            {
+                q: "A 'Republic' is a form of government where:",
+                options: ["There is a monarch", "The country is considered a 'public matter' and leaders are elected", "Only one family rules", "The military is the government"],
+                correct: 1,
+                expEn: "Republics are defined by the absence of a monarch and sovereignty held by citizens.",
+                expAm: "ሪፐብሊክ ማለት ሀገሪቱ የህዝብ ጉዳይ ተደርጋ የምትታይበት እና መሪዎች የሚመረጡበት ነው።"
+            },
+            {
+                q: "The 'Common Good' refers to:",
+                options: ["Things that are only good for the President", "The benefit or interests of all members of a community", "Goods that are sold in a market", "Only the interests of the majority"],
+                correct: 1,
+                expEn: "Common good promotes the welfare of society as a whole.",
+                expAm: "የጋራ ጥቅምና ደህንነት (Common Good) የማህበረሰቡ አባላት ሁሉ ጥቅም ማለት ነው።"
+            },
+            {
+                q: "Consensus in decision-making means:",
+                options: ["The leader decides everything", "General agreement among the members of a group", "A decision made by a small minority", "Voting until someone gives up"],
+                correct: 1,
+                expEn: "Consensus seeks the agreement of everyone, not just a simple majority.",
+                expAm: "ኮንሰንሰስ (Consensus) ማለት በአንድ ቡድን አባላት መካከል የሚደረግ አጠቃላይ ስምምነት ነው።"
+            },
+            {
+                q: "Which of the following is a characteristic of a 'Failed State'?",
+                options: ["Strong rule of law", "Loss of control over territory and the monopoly on the use of force", "High economic growth", "Efficient public services"],
+                correct: 1,
+                expEn: "Failed states cannot provide security or basic services to their citizens.",
+                expAm: "የፈረሰ መንግስት (Failed State) ምልክት በግዛቱ ላይ ያለውን ቁጥጥር ማጣት ነው።"
+            },
+            {
+                q: "Petitions are a way for citizens to:",
+                options: ["Pay their taxes", "Request action or change from the government", "Join the army", "Avoid going to court"],
+                correct: 1,
+                expEn: "Petitioning is a protected right in democracies to voice grievances.",
+                expAm: "ፔቲሽን (Petitions) ዜጎች ከመንግስት ለውጥ እንዲደረግ የሚጠይቁበት መንገድ ነው።"
+            },
+            {
+                q: "Decentralization means:",
+                options: ["Moving all government offices to one building", "Transferring power from central to local or regional authorities", "Abolishing local governments", "Increasing the power of the President"],
+                correct: 1,
+                expEn: "Decentralization brings government closer to the people.",
+                expAm: "ስልጣንን በየደረጃው ማከፋፈል (Decentralization) ማለት ስልጣንን ከማዕከል ወደ ታችኛው እርከን ማስተላለፍ ነው።"
+            },
+            {
+                q: "The 'Preamble' of a constitution is:",
+                options: ["The list of all the laws", "The introductory statement that sets out the purpose and philosophy", "The section on how to change the law", "The signature of the writers"],
+                correct: 1,
+                expEn: "The preamble explains 'why' the constitution exists.",
+                expAm: "የህገ-መንግስት መግቢያ (Preamble) የህገ-መንግስቱን አላማ እና ፍልስፍና የሚገልጽ ነው።"
+            },
+            {
+                q: "Civil Liberties protect citizens from:",
+                options: ["Other citizens only", "Unjust government interference", "Going to school", "Natural disasters"],
+                correct: 1,
+                expEn: "Liberties like free speech protect the individual from state overreach.",
+                expAm: "ሲቪል ነፃነቶች ዜጎችን ከመንግስት አላስፈላጊ ጣልቃ ገብነት ይጠብቃሉ።"
+            },
+            {
+                q: "The term 'Checks and Balances' refers to:",
+                options: ["How the government counts its money", "Mechanisms that allow each branch of government to limit the others", "The process of printing currency", "A type of bank account"],
+                correct: 1,
+                expEn: "It ensures that branches must cooperate and can block each other's actions.",
+                expAm: "ቼክስ ኤንድ ባላንስ (Checks and Balances) አንዱ የመንግስት አካል ሌላውን እንዲቆጣጠር የሚያደርግ ስርዓት ነው።"
+            },
+            {
+                q: "Rule by Law (as opposed to Rule of Law) often means:",
+                options: ["The law is the highest authority", "The government uses law as a tool to control the people", "There are no laws", "Everyone is equal"],
+                correct: 1,
+                expEn: "Rule by Law is often used by authoritarian regimes to justify their control.",
+                expAm: "በህግ መገዛት (Rule by Law) ማለት መንግስት ህግን እንደ መሳሪያ ህዝቡን ለመቆጣጠር ሲጠቀምበት ነው።"
+            },
+            {
+                q: "An Independent Press is vital for:",
+                options: ["Spreading government propaganda", "Informing the public and checking government power", "Increasing the price of newspapers", "Entertaining the citizens only"],
+                correct: 1,
+                expEn: "The press acts as a 'watchdog' over the actions of public officials.",
+                expAm: "ገለልተኛ ፕሬስ ህዝቡን ለማሳወቅ እና የመንግስት ስልጣንን ለመቆጣጠር አስፈላጊ ነው።"
+            },
+            {
+                q: "Patriotism is best defined as:",
+                options: ["Hating other countries", "Love and devotion to one's own country", "Only following the laws you like", "Refusing to pay taxes"],
+                correct: 1,
+                expEn: "True patriotism involves a constructive commitment to the betterment of one's nation.",
+                expAm: "ሀገር ወዳድነት ማለት ለራስ ሀገር ፍቅር እና ታማኝነት መኖር ነው።"
+            }
+        ];
+
+        class QuizApp {
+            constructor(data) {
+                this.data = data;
+                this.currentIndex = 0;
+                this.score = 0;
+                this.userAnswers = new Array(data.length).fill(null);
+                this.isAnswered = false;
+                this.studentInfo = { name: '', id: '' };
+                this.synth = window.speechSynthesis;
+                this.britishVoice = null;
+
+                // Pre-load voices
+                window.speechSynthesis.onvoiceschanged = () => {
+                    this.britishVoice = window.speechSynthesis.getVoices().find(v => v.lang.includes('en-GB') || v.name.includes('UK'));
+                };
+            }
+
+            startQuiz() {
+                const name = document.getElementById('student-name').value;
+                const id = document.getElementById('student-id').value;
+                if (!name || !id) {
+                    alert("Please enter both Name and ID Number.");
+                    return;
+                }
+                this.studentInfo = { name, id };
+                document.getElementById('welcome-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.renderQuestion();
+            }
+
+            renderQuestion() {
+                this.isAnswered = false;
+                const q = this.data[this.currentIndex];
+                const container = document.getElementById('options-container');
+                const feedback = document.getElementById('feedback-panel');
+                
+                // Update UI
+                document.getElementById('question-text').innerText = q.q;
+                document.getElementById('progress-text').innerText = `Question ${this.currentIndex + 1}/${this.data.length}`;
+                document.getElementById('progress-bar').style.width = `${((this.currentIndex + 1) / this.data.length) * 100}%`;
+                document.getElementById('back-btn').disabled = this.currentIndex === 0;
+                document.getElementById('next-btn').innerHTML = this.currentIndex === this.data.length - 1 ? 'Finish <i class="fas fa-check ml-1"></i>' : 'Next <i class="fas fa-arrow-right ml-1 text-sm"></i>';
+                
+                feedback.classList.add('hidden');
+                container.innerHTML = '';
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `option-transition w-full text-left p-4 rounded-xl border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50 font-medium flex items-center group`;
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center mr-4 group-hover:bg-indigo-600 group-hover:text-white transition">${String.fromCharCode(65 + idx)}</span>
+                        <span class="flex-1">${opt}</span>
+                    `;
+                    btn.onclick = () => this.selectOption(idx, btn);
+                    container.appendChild(btn);
+                });
+            }
+
+            selectOption(idx, element) {
+                if (this.isAnswered) return;
+                this.isAnswered = true;
+                const q = this.data[this.currentIndex];
+                this.userAnswers[this.currentIndex] = idx;
+
+                const btns = document.getElementById('options-container').children;
+                const correct = q.correct;
+
+                // Visual Feedback on Buttons
+                if (idx === correct) {
+                    this.score++;
+                    element.classList.replace('border-gray-200', 'border-green-500');
+                    element.classList.add('bg-green-50');
+                    element.querySelector('span').classList.replace('bg-gray-100', 'bg-green-600');
+                    element.querySelector('span').classList.add('text-white');
+                    this.showFeedback(true, q);
+                } else {
+                    element.classList.replace('border-gray-200', 'border-red-500');
+                    element.classList.add('bg-red-50');
+                    element.querySelector('span').classList.replace('bg-gray-100', 'bg-red-600');
+                    element.querySelector('span').classList.add('text-white');
+                    
+                    // Show correct one
+                    btns[correct].classList.replace('border-gray-200', 'border-green-500');
+                    btns[correct].classList.add('bg-green-100');
+                    this.showFeedback(false, q);
+                }
+            }
+
+            showFeedback(isCorrect, q) {
+                const panel = document.getElementById('feedback-panel');
+                const status = document.getElementById('feedback-status');
+                const icon = document.getElementById('feedback-icon');
+                const expEn = document.getElementById('exp-en');
+                const expAm = document.getElementById('exp-am');
+
+                panel.classList.remove('hidden', 'bg-green-50', 'border-green-200', 'bg-red-50', 'border-red-200');
+                
+                if (isCorrect) {
+                    panel.classList.add('bg-green-50', 'border-green-200');
+                    status.innerText = "Correct! Well done.";
+                    status.className = "font-bold text-green-700 mb-1";
+                    icon.innerHTML = '<i class="fas fa-check-circle text-green-500 text-xl"></i>';
+                } else {
+                    panel.classList.add('bg-red-50', 'border-red-200');
+                    status.innerText = "Incorrect.";
+                    status.className = "font-bold text-red-700 mb-1";
+                    icon.innerHTML = '<i class="fas fa-times-circle text-red-500 text-xl"></i>';
+                }
+
+                expEn.innerText = q.expEn;
+                expAm.innerText = q.expAm;
+            }
+
+            handleNextAction() {
+                if (!this.isAnswered && this.userAnswers[this.currentIndex] === null) {
+                    alert("Please select an answer or click Skip.");
+                    return;
+                }
+                if (this.currentIndex < this.data.length - 1) {
+                    this.nextQuestion();
+                } else {
+                    this.finishQuiz();
+                }
+            }
+
+            nextQuestion() {
+                if (this.currentIndex < this.data.length - 1) {
+                    this.currentIndex++;
+                    this.renderQuestion();
+                }
+            }
+
+            prevQuestion() {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.renderQuestion();
+                }
+            }
+
+            speakQuestion() {
+                const q = this.data[this.currentIndex];
+                const text = `${q.q}. The options are: A, ${q.options[0]}. B, ${q.options[1]}. C, ${q.options[2]}. D, ${q.options[3]}.`;
+                const utterance = new SpeechSynthesisUtterance(text);
+                if (this.britishVoice) utterance.voice = this.britishVoice;
+                utterance.rate = 0.9;
+                this.synth.cancel();
+                this.synth.speak(utterance);
+            }
+
+            finishQuiz() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+
+                const percent = Math.round((this.score / this.data.length) * 100);
+                document.getElementById('final-score').innerText = `${percent}%`;
+                document.getElementById('correct-count').innerText = `${this.score}/${this.data.length}`;
+                
+                document.getElementById('res-name').innerText = this.studentInfo.name;
+                document.getElementById('res-id').innerText = this.studentInfo.id;
+                document.getElementById('res-date').innerText = new Date().toLocaleString();
+            }
+
+            sendEmail() {
+                const recipient = "mesayferedegn2@gmail.com";
+                const subject = `Quiz Result: ${this.studentInfo.name} (${this.studentInfo.id})`;
+                const body = `
+Student Details:
+Name: ${this.studentInfo.name}
+ID: ${this.studentInfo.id}
+Date: ${new Date().toLocaleString()}
+
+Score Details:
+Total Correct: ${this.score} out of ${this.data.length}
+Percentage: ${Math.round((this.score / this.data.length) * 100)}%
+
+Sent from Civics Quiz Portal.
+                `;
+                window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            }
+        }
+
+        const quizApp = new QuizApp(quizData);
+    </script>
+</body>
+</html>
